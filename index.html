@@ -24,7 +24,8 @@
   .help-wrap { position: relative; }
   #help-btn { font-weight: 600; }
   .help-popover { position: absolute; bottom: 42px; right: 0; width: min(330px, calc(100vw - 32px)); padding: 14px 16px; background: #ffffff; border: 1px solid #e4e4e7; border-radius: 10px; box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1); font-size: 12.5px; line-height: 1.5; color: #3f3f46; opacity: 0; visibility: hidden; transform: translateY(6px); transition: opacity 0.18s, transform 0.18s, visibility 0.18s; pointer-events: none; cursor: default; }
-  .help-wrap:hover .help-popover, .help-wrap.open .help-popover { opacity: 1; visibility: visible; transform: translateY(0); pointer-events: auto; }
+    .help-wrap.open .help-popover { opacity: 1; visibility: visible; transform: translateY(0); pointer-events: auto; }
+  @media (hover: hover) { .help-wrap:hover .help-popover { opacity: 1; visibility: visible; transform: translateY(0); pointer-events: auto; } }
   .help-popover h4 { font-size: 13px; color: #18181b; margin-bottom: 8px; }
   .help-popover ul { list-style: none; display: flex; flex-direction: column; gap: 6px; }
   .help-popover kbd { background: #f4f4f5; border: 1px solid #e4e4e7; border-radius: 4px; padding: 1px 5px; font-family: inherit; font-size: 11.5px; color: #18181b; }
@@ -283,9 +284,11 @@
     }
   }, { passive: false });
 
-  window.addEventListener('touchend', e => {
+    window.addEventListener('touchend', e => {
     if (touchPanning && !touchPanMoved && e.changedTouches.length === 1) {
-      if (document.activeElement?.classList.contains('text-block')) {
+      if (helpWrap.classList.contains('open')) {
+        helpWrap.classList.remove('open');
+      } else if (document.activeElement?.classList.contains('text-block')) {
         document.activeElement.blur();
       } else {
         e.preventDefault();
@@ -295,6 +298,7 @@
     }
     if (e.touches.length === 0) { touchPanning = false; pinchDist = 0; }
   });
+
 
 
   canvas.addEventListener('touchmove', e => {
