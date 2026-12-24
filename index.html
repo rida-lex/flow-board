@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Белый холст для мыслей</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body, html { width: 100%; height: 100%; overflow: hidden; background: #fff; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; cursor: text; touch-action: none; }
+  #canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; transform-origin: 0 0; }
+  .text-block { position: absolute; min-width: 80px; min-height: 36px; max-width: 500px; padding: 8px 16px 10px 12px; font-size: var(--font-size, 16px); line-height: 1.5; color: #1a1a1a; background: transparent; border-radius: 6px; outline: none; white-space: pre-wrap; word-wrap: break-word; cursor: grab; user-select: none; -webkit-user-select: none; transition: background-color 0.15s; }
+  .text-block.custom-size { max-width: none; overflow: auto; }
+  .text-block:hover { background-color: #f8f8f8; }
+  .text-block[contenteditable="true"] { cursor: text; user-select: text; -webkit-user-select: text; background-color: #f4f4f5; z-index: 100; }
+  .text-block.delete-confirm { background-color: #fee2e2 !important; color: #991b1b; }
+  .resize-handle { position: absolute; right: 2px; bottom: 2px; width: 14px; height: 14px; cursor: nwse-resize; opacity: 0; transition: opacity 0.15s; background: linear-gradient(135deg, transparent 50%, #a1a1aa 50%); border-bottom-right-radius: 4px; }
+  .text-block:hover .resize-handle, .text-block[contenteditable="true"] .resize-handle { opacity: 1; }
+  .controls { position: fixed; bottom: 16px; right: 16px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; align-items: center; z-index: 1000; max-width: calc(100vw - 32px); }
+  .ctrl-btn { padding: 8px 11px; font-size: 13px; color: #71717a; background: rgba(244, 244, 245, 0.9); border: none; border-radius: 6px; cursor: pointer; opacity: 0.65; transition: opacity 0.2s, background-color 0.2s, color 0.2s; }
+  .ctrl-btn:hover, .ctrl-btn:active { opacity: 1; background: #e4e4e7; color: #18181b; }
+  .ctrl-btn.confirm-clear { opacity: 1; background: #fee2e2; color: #991b1b; }
+  .help-wrap { position: relative; }
+  #help-btn { font-weight: 600; }
+  .help-popover { position: absolute; bottom: 42px; right: 0; width: min(330px, calc(100vw - 32px)); padding: 14px 16px; background: #ffffff; border: 1px solid #e4e4e7; border-radius: 10px; box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1); font-size: 12.5px; line-height: 1.5; color: #3f3f46; opacity: 0; visibility: hidden; transform: translateY(6px); transition: opacity 0.18s, transform 0.18s, visibility 0.18s; pointer-events: none; cursor: default; }
+  .help-wrap:hover .help-popover, .help-wrap.open .help-popover { opacity: 1; visibility: visible; transform: translateY(0); pointer-events: auto; }
+  .help-popover h4 { font-size: 13px; color: #18181b; margin-bottom: 8px; }
+  .help-popover ul { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+  .help-popover kbd { background: #f4f4f5; border: 1px solid #e4e4e7; border-radius: 4px; padding: 1px 5px; font-family: inherit; font-size: 11.5px; color: #18181b; }
+</style>
+</head>
+<body>
+<div id="canvas"></div>
+<div class="controls">
+    <button id="font-dec" class="ctrl-btn" title="Уменьшить шрифт">A−</button>
+  <button id="font-reset" class="ctrl-btn" title="Вернуть исходный шрифт (16px) всем блокам">A</button>
+  <button id="font-inc" class="ctrl-btn" title="Увеличить шрифт">A+</button>
+  <button id="zoom-btn" class="ctrl-btn" title="Сбросить масштаб 100%">100%</button>
+  <button id="clear-btn" class="ctrl-btn">Очистить</button>
+  <button id="export-btn" class="ctrl-btn">Скачать .txt</button>
+  <div class="help-wrap" id="help-wrap">
+    <button id="help-btn" class="ctrl-btn">?</button>
+    <div class="help-popover">
+      <h4>Управление (ПК / Телефон)</h4>
+      <ul>
+        <li><b>Создать блок:</b> печать под курсором или клик/тап в пустое место</li>
+        <li><b>Завершить:</b> увести мышь в сторону, <kbd>Esc</kbd> или тап мимо</li>
+        <li><b>Редактировать:</b> мышь + <kbd>Tab</kbd>, двойной клик или тап по блоку</li>
+        <li><b>Переместить блок:</b> потянуть мышью или пальцем</li>
+        <li><b>Размер блока:</b> потянуть за серый уголок справа снизу</li>
+        <li><b>Двигать холст:</b> <kbd>Shift</kbd> + мышь или 1 пальцем по фону</li>
+        <li><b>Масштаб:</b> <kbd>Ctrl</kbd> + колёсико или щипок 2 пальцами</li>
+        <li><b>Удалить блок:</b> 2× правый клик или долгое нажатие на телефоне</li>
+        <li><b>Вернуть:</b> <kbd>Ctrl+Z</kbd> на пустом холсте</li>
+		<li><b>Размер шрифта:</b> клик/наведение + <kbd>A−</kbd>/<kbd>A+</kbd> или <kbd>Ctrl+[ / ]</kbd> (сброс <kbd>A</kbd>)</li>
+
+      </ul>
+    </div>
+  </div>
+</div>
+
+<script>
+  const canvas = document.getElementById('canvas'), exportBtn = document.getElementById('export-btn'), clearBtn = document.getElementById('clear-btn'), helpWrap = document.getElementById('help-wrap'), helpBtn = document.getElementById('help-btn'), zoomBtn = document.getElementById('zoom-btn');
+  let mouseX = innerWidth / 2, mouseY = innerHeight / 2, panX = 0, panY = 0, scale = 1, isPanning = false, startPanX = 0, startPanY = 0, deletedHistory = [], hoveredBlock = null, selectedBlock = null;
+  let blocks = JSON.parse(localStorage.getItem('white_canvas_blocks') || '[]');
+
+  function selectBlock(el) {
+    if (selectedBlock && selectedBlock !== el) selectedBlock.style.boxShadow = '';
+    selectedBlock = el;
+    if (selectedBlock) selectedBlock.style.boxShadow = '';
+  }
+
+  function getTargetBlock() {
+    if (document.activeElement?.classList.contains('text-block')) return document.activeElement;
+    if (hoveredBlock) return hoveredBlock;
+    if (selectedBlock && document.body.contains(selectedBlock)) return selectedBlock;
+    return document.querySelector('.text-block:last-of-type');
+  }
+
+  function changeBlockFontSize(delta) {
+    const target = getTargetBlock();
+    if (!target) return;
+    selectBlock(target);
+    const current = parseInt(target.style.fontSize || '16', 10);
+    const next = Math.min(Math.max(10, current + delta), 56);
+    target.style.fontSize = next + 'px';
+    saveBlocks();
+  }
+
+  ['font-dec', 'font-inc'].forEach((id, idx) => {
+    const btn = document.getElementById(id);
+    btn.addEventListener('mousedown', e => e.preventDefault());
+    btn.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+    btn.addEventListener('click', () => changeBlockFontSize(idx === 0 ? -2 : 2));
+  });
+
+  const fontResetBtn = document.getElementById('font-reset');
+  fontResetBtn.addEventListener('mousedown', e => e.preventDefault());
+  fontResetBtn.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+  fontResetBtn.addEventListener('click', () => {
+    document.querySelectorAll('.text-block').forEach(el => { el.style.fontSize = ''; });
+    saveBlocks();
+  });
+
+
+  function updateTransform() { canvas.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`; }
+  helpBtn.addEventListener('click', e => { e.stopPropagation(); helpWrap.classList.toggle('open'); });
+  addEventListener('click', e => { if (!helpWrap.contains(e.target)) helpWrap.classList.remove('open'); });
+
+  function getBlockText(el) {
+    const clone = el.cloneNode(true), h = clone.querySelector('.resize-handle');
+    if (h) h.remove();
+    return clone.innerText;
+  }
+
+  function saveBlocks() {
+    const arr = [];
+    document.querySelectorAll('.text-block').forEach(el => {
+      const text = getBlockText(el);
+      if (text.trim()) arr.push({ id: el.dataset.id, x: parseFloat(el.style.left), y: parseFloat(el.style.top), width: el.style.width || '', height: el.style.height || '', fontSize: el.style.fontSize || '', text });
+    });
+    localStorage.setItem('white_canvas_blocks', JSON.stringify(arr));
+  }
+
+  function focusAtStart(el) {
+    if (!el.firstChild || el.firstChild.nodeType !== 3) el.insertBefore(document.createTextNode(''), el.firstChild);
+    el.focus();
+    const r = document.createRange(), s = getSelection();
+    r.setStart(el.firstChild, 0); r.collapse(true); s.removeAllRanges(); s.addRange(r);
+  }
+
+  function placeCaretAtPoint(el, x, y) {
+    el.focus();
+    const s = getSelection(); let r = null;
+    if (x >= 0 && y >= 0) {
+      if (document.caretRangeFromPoint) r = document.caretRangeFromPoint(x, y);
+      else if (document.caretPositionFromPoint) { const p = document.caretPositionFromPoint(x, y); if (p) { r = document.createRange(); r.setStart(p.offsetNode, p.offset); r.collapse(true); } }
+    }
+    if (r && el.contains(r.startContainer)) { s.removeAllRanges(); s.addRange(r); }
+    else { const er = document.createRange(); er.selectNodeContents(el); er.collapse(false); s.removeAllRanges(); s.addRange(er); }
+  }
+
+  function deleteBlock(block) {
+    deletedHistory.push({ x: parseFloat(block.style.left), y: parseFloat(block.style.top), width: block.style.width || '', height: block.style.height || '', fontSize: block.style.fontSize || '', text: getBlockText(block) });
+    if (hoveredBlock === block) hoveredBlock = null;
+    if (selectedBlock === block) selectedBlock = null;
+    block.remove(); saveBlocks();
+  }
+  function createBlock(x, y, text = '', autoFocus = true, width = '', height = '', fontSize = '') {
+    const block = document.createElement('div');
+    block.className = 'text-block'; block.contentEditable = autoFocus ? "true" : "false"; block.spellcheck = false;
+    block.dataset.id = Date.now() + Math.random(); block.style.left = x + 'px'; block.style.top = y + 'px';
+    if (fontSize) block.style.fontSize = fontSize;
+    if (width || height) { block.classList.add('custom-size'); if (width) block.style.width = width; if (height) block.style.height = height; }
+    block.appendChild(document.createTextNode(text));
+
+    const handle = document.createElement('div'); handle.className = 'resize-handle'; handle.contentEditable = "false"; block.appendChild(handle);
+    block.addEventListener('mouseenter', () => { hoveredBlock = block; });
+    block.addEventListener('mouseleave', () => { if (hoveredBlock === block) hoveredBlock = null; });
+
+    let isResizing = false, resStartX, resStartY, startW, startH;
+    const startResize = (cx, cy) => { isResizing = true; selectBlock(block); resStartX = cx; resStartY = cy; startW = block.offsetWidth; startH = block.offsetHeight; block.classList.add('custom-size'); };
+    const moveResize = (cx, cy) => { if (isResizing) { block.style.width = Math.max(80, startW + (cx - resStartX) / scale) + 'px'; block.style.height = Math.max(36, startH + (cy - resStartY) / scale) + 'px'; } };
+    const endResize = () => { if (isResizing) { isResizing = false; saveBlocks(); } };
+
+    handle.addEventListener('mousedown', e => { e.stopPropagation(); e.preventDefault(); startResize(e.clientX, e.clientY); });
+    handle.addEventListener('touchstart', e => { if (e.touches.length === 1) { e.stopPropagation(); e.preventDefault(); startResize(e.touches[0].clientX, e.touches[0].clientY); } }, { passive: false });
+    addEventListener('mousemove', e => moveResize(e.clientX, e.clientY));
+    addEventListener('touchmove', e => { if (isResizing && e.touches.length === 1) { e.preventDefault(); moveResize(e.touches[0].clientX, e.touches[0].clientY); } }, { passive: false });
+    addEventListener('mouseup', endResize);
+    addEventListener('touchend', endResize);
+
+    block.addEventListener('dblclick', e => { if (e.target !== handle) { e.stopPropagation(); selectBlock(block); block.classList.remove('delete-confirm'); block.contentEditable = "true"; placeCaretAtPoint(block, e.clientX, e.clientY); } });
+
+    let delTimer = null;
+    block.addEventListener('contextmenu', e => {
+      e.preventDefault(); e.stopPropagation();
+      if (block.classList.contains('delete-confirm')) { clearTimeout(delTimer); deleteBlock(block); }
+      else { block.classList.add('delete-confirm'); delTimer = setTimeout(() => block.classList.remove('delete-confirm'), 2000); }
+    });
+
+    block.addEventListener('keydown', e => { if (e.key === 'Escape' || e.key === 'Tab' || (e.ctrlKey && e.key === 'Enter')) { e.preventDefault(); block.blur(); } });
+    block.addEventListener('blur', () => { block.contentEditable = "false"; block.classList.remove('delete-confirm'); if (!block.querySelector('.resize-handle')) block.appendChild(handle); if (!getBlockText(block).trim()) { if (hoveredBlock === block) hoveredBlock = null; if (selectedBlock === block) selectedBlock = null; block.remove(); } saveBlocks(); });
+    block.addEventListener('input', saveBlocks);
+
+    let isDragging = false, dragStartX, dragStartY, origX, origY, touchMoved = false, longPressTimer = null;
+    block.addEventListener('mousedown', e => { if (e.target === handle || block.contentEditable === "true" || e.button !== 0 || e.shiftKey) return; e.stopPropagation(); selectBlock(block); block.classList.remove('delete-confirm'); isDragging = true; block.style.cursor = 'grabbing'; dragStartX = e.clientX; dragStartY = e.clientY; origX = parseFloat(block.style.left); origY = parseFloat(block.style.top); });
+    addEventListener('mousemove', e => { if (isDragging) { block.style.left = (origX + (e.clientX - dragStartX) / scale) + 'px'; block.style.top = (origY + (e.clientY - dragStartY) / scale) + 'px'; } });
+    addEventListener('mouseup', () => { if (isDragging) { isDragging = false; block.style.cursor = 'grab'; saveBlocks(); } });
+
+    block.addEventListener('touchstart', e => {
+      if (e.target === handle || block.contentEditable === "true" || e.touches.length !== 1) return;
+      e.stopPropagation(); selectBlock(block); touchMoved = false; isDragging = true;
+      const t = e.touches[0]; dragStartX = t.clientX; dragStartY = t.clientY; origX = parseFloat(block.style.left); origY = parseFloat(block.style.top);
+      longPressTimer = setTimeout(() => {
+        if (!touchMoved) {
+          isDragging = false;
+          if (block.classList.contains('delete-confirm')) deleteBlock(block);
+          else { block.classList.add('delete-confirm'); setTimeout(() => block.classList.remove('delete-confirm'), 2500); }
+        }
+      }, 550);
+    }, { passive: true });
+    block.addEventListener('touchmove', e => {
+      if (!isDragging || e.touches.length !== 1) return;
+      const t = e.touches[0], dx = t.clientX - dragStartX, dy = t.clientY - dragStartY;
+      if (Math.hypot(dx, dy) > 8) { touchMoved = true; clearTimeout(longPressTimer); block.classList.remove('delete-confirm'); }
+      if (touchMoved) { e.preventDefault(); block.style.left = (origX + dx / scale) + 'px'; block.style.top = (origY + dy / scale) + 'px'; }
+    }, { passive: false });
+    block.addEventListener('touchend', e => {
+      clearTimeout(longPressTimer);
+      if (!isDragging) return;
+      isDragging = false;
+      if (touchMoved) { saveBlocks(); }
+      else if (!block.classList.contains('delete-confirm')) {
+        e.preventDefault();
+        if (document.activeElement?.classList.contains('text-block')) document.activeElement.blur();
+        block.contentEditable = "true"; placeCaretAtPoint(block, dragStartX, dragStartY);
+      }
+    });
+
+    canvas.appendChild(block);
+    selectBlock(block);
+    if (autoFocus) focusAtStart(block);
+  }
+
+      blocks.forEach(b => createBlock(b.x, b.y, b.text, false, b.width, b.height, b.fontSize));
+
+  function setZoom(newScale, cx, cy) {
+    newScale = Math.min(Math.max(0.2, newScale), 4);
+    panX = cx - (cx - panX) * (newScale / scale);
+    panY = cy - (cy - panY) * (newScale / scale);
+    scale = newScale;
+    zoomBtn.innerText = Math.round(scale * 100) + '%';
+    updateTransform();
+  }
+  zoomBtn.addEventListener('click', () => setZoom(1, innerWidth / 2, innerHeight / 2));
+
+  document.addEventListener('wheel', e => {
+    if (e.ctrlKey || e.metaKey) {
+      e.preventDefault(); e.stopPropagation();
+      setZoom(scale * (e.deltaY < 0 ? 1.12 : 1 / 1.12), e.clientX, e.clientY);
+    }
+  }, { passive: false, capture: true });
+
+  let pinchDist = 0, touchPanning = false, touchPanMoved = false, tStartX = 0, tStartY = 0;
+  canvas.addEventListener('touchstart', e => {
+    if (e.target !== canvas && e.target !== document.body) return;
+    if (e.touches.length === 1) {
+      touchPanning = true; touchPanMoved = false;
+      tStartX = e.touches[0].clientX; tStartY = e.touches[0].clientY;
+      startPanX = tStartX - panX; startPanY = tStartY - panY;
+    } else if (e.touches.length === 2) {
+      touchPanning = false;
+      pinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+    }
+  }, { passive: true });
+
+  canvas.addEventListener('touchmove', e => {
+    if (e.touches.length === 1 && touchPanning) {
+      const dx = e.touches[0].clientX - tStartX, dy = e.touches[0].clientY - tStartY;
+      if (Math.hypot(dx, dy) > 8) touchPanMoved = true;
+      if (touchPanMoved) { e.preventDefault(); panX = e.touches[0].clientX - startPanX; panY = e.touches[0].clientY - startPanY; updateTransform(); }
+    } else if (e.touches.length === 2 && pinchDist > 0) {
+      e.preventDefault();
+      const dist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+      const cx = (e.touches[0].clientX + e.touches[1].clientX) / 2, cy = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+      setZoom(scale * (dist / pinchDist), cx, cy);
+      pinchDist = dist;
+    }
+  }, { passive: false });
+
+  canvas.addEventListener('touchend', e => {
+    if (touchPanning && !touchPanMoved && e.changedTouches.length === 1) {
+      e.preventDefault();
+      if (document.activeElement?.classList.contains('text-block')) document.activeElement.blur();
+      const t = e.changedTouches[0];
+      createBlock((t.clientX - panX) / scale - 40, (t.clientY - panY) / scale - 18, '', true);
+    }
+    if (e.touches.length === 0) { touchPanning = false; pinchDist = 0; }
+  });
+
+  addEventListener('mousemove', e => {
+    mouseX = e.clientX; mouseY = e.clientY;
+    if (isPanning) { panX = e.clientX - startPanX; panY = e.clientY - startPanY; updateTransform(); return; }
+    if (e.buttons !== 0) return;
+    const active = document.activeElement;
+    if (active?.classList.contains('text-block')) {
+      const r = active.getBoundingClientRect();
+      if (e.clientX < r.left - 28 || e.clientX > r.right + 28 || e.clientY < r.top - 28 || e.clientY > r.bottom + 28) {
+        active.blur();
+      }
+    }
+  });
+
+  addEventListener('mousedown', e => {
+    if (e.target.closest('.controls')) return;
+    if (e.button === 1 || (e.button === 0 && e.shiftKey)) { isPanning = true; startPanX = e.clientX - panX; startPanY = e.clientY - panY; document.body.style.cursor = 'grabbing'; return; }
+    if (e.target === document.body || e.target === canvas) { e.preventDefault(); if (document.activeElement?.classList.contains('text-block')) document.activeElement.blur(); createBlock((e.clientX - panX) / scale - 40, (e.clientY - panY) / scale - 18, '', true); }
+  });
+  addEventListener('mouseup', () => { if (isPanning) { isPanning = false; document.body.style.cursor = 'text'; } });
+
+  addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && (e.code === 'BracketLeft' || e.code === 'BracketRight')) {
+      e.preventDefault();
+      changeBlockFontSize(e.code === 'BracketLeft' ? -2 : 2);
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && (e.key === '0' || e.code === 'Digit0')) { e.preventDefault(); setZoom(1, innerWidth / 2, innerHeight / 2); return; }
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      if (document.activeElement?.classList.contains('text-block')) {
+        document.activeElement.blur();
+        return;
+      }
+      const target = hoveredBlock || document.querySelector('.text-block:last-of-type');
+      if (target) { target.classList.remove('delete-confirm'); target.contentEditable = "true"; if (hoveredBlock) placeCaretAtPoint(target, mouseX, mouseY); else placeCaretAtPoint(target, -1, -1); }
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ' && !document.activeElement?.classList.contains('text-block')) { if (deletedHistory.length) { e.preventDefault(); const l = deletedHistory.pop(); createBlock(l.x, l.y, l.text, false, l.width, l.height, l.fontSize); saveBlocks(); } return; }
+    if (document.activeElement?.classList.contains('text-block') || e.ctrlKey || e.altKey || e.metaKey || e.key.length > 1) return;
+    createBlock((mouseX - panX) / scale - 40, (mouseY - panY) / scale - 18, '', true);
+  }, true);
+
+  let clearTimer = null;
+  clearBtn.addEventListener('click', () => {
+    if (clearBtn.classList.contains('confirm-clear')) { clearTimeout(clearTimer); canvas.innerHTML = ''; localStorage.removeItem('white_canvas_blocks'); deletedHistory = []; hoveredBlock = null; panX = 0; panY = 0; scale = 1; zoomBtn.innerText = '100%'; updateTransform(); clearBtn.classList.remove('confirm-clear'); clearBtn.innerText = 'Очистить'; }
+    else { clearBtn.classList.add('confirm-clear'); clearBtn.innerText = 'Точно очистить?'; clearTimer = setTimeout(() => { clearBtn.classList.remove('confirm-clear'); clearBtn.innerText = 'Очистить'; }, 3000); }
+  });
+
+  exportBtn.addEventListener('click', () => {
+    const all = Array.from(document.querySelectorAll('.text-block')).map(el => ({ x: parseFloat(el.style.left), y: parseFloat(el.style.top), text: getBlockText(el).trim() })).filter(b => b.text).sort((a, b) => Math.abs(a.y - b.y) > 25 ? a.y - b.y : a.x - b.x);
+    if (!all.length) return;
+    const blob = new Blob([all.map(b => b.text).join('\n\n---\n\n')], { type: 'text/plain;charset=utf-8' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `заметки-${new Date().toISOString().slice(0, 10)}.txt`; a.click(); URL.revokeObjectURL(a.href);
+  });
+</script>
+</body>
+</html>
+
+
