@@ -15,6 +15,9 @@
   .text-block.delete-confirm { background-color: #fee2e2 !important; color: #991b1b; }
   .resize-handle { position: absolute; right: 2px; bottom: 2px; width: 14px; height: 14px; cursor: nwse-resize; opacity: 0; transition: opacity 0.15s; background: linear-gradient(135deg, transparent 50%, #a1a1aa 50%); border-bottom-right-radius: 4px; }
   .text-block:hover .resize-handle, .text-block[contenteditable="true"] .resize-handle { opacity: 1; }
+  @media (hover: none) and (pointer: coarse) {
+  .text-block[contenteditable="true"] .resize-handle { display: none; }
+}
   .controls { position: fixed; bottom: 16px; right: 16px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; align-items: center; z-index: 1000; max-width: calc(100vw - 32px); }
   .ctrl-btn { padding: 8px 11px; font-size: 13px; color: #71717a; background: rgba(244, 244, 245, 0.9); border: none; border-radius: 6px; cursor: pointer; opacity: 0.65; transition: opacity 0.2s, background-color 0.2s, color 0.2s; }
   .ctrl-btn:hover, .ctrl-btn:active { opacity: 1; background: #e4e4e7; color: #18181b; }
@@ -26,6 +29,7 @@
   .help-popover h4 { font-size: 13px; color: #18181b; margin-bottom: 8px; }
   .help-popover ul { list-style: none; display: flex; flex-direction: column; gap: 6px; }
   .help-popover kbd { background: #f4f4f5; border: 1px solid #e4e4e7; border-radius: 4px; padding: 1px 5px; font-family: inherit; font-size: 11.5px; color: #18181b; }
+  
 </style>
 </head>
 <body>
@@ -88,18 +92,24 @@
 
   ['font-dec', 'font-inc'].forEach((id, idx) => {
     const btn = document.getElementById(id);
+    const delta = idx === 0 ? -2 : 2;
     btn.addEventListener('mousedown', e => e.preventDefault());
-    btn.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
-    btn.addEventListener('click', () => changeBlockFontSize(idx === 0 ? -2 : 2));
+    btn.addEventListener('touchend', e => { e.preventDefault(); e.stopPropagation(); changeBlockFontSize(delta); }, { passive: false });
+    btn.addEventListener('click', () => changeBlockFontSize(delta));
   });
 
   const fontResetBtn = document.getElementById('font-reset');
   fontResetBtn.addEventListener('mousedown', e => e.preventDefault());
-  fontResetBtn.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+  fontResetBtn.addEventListener('touchend', e => {
+    e.preventDefault(); e.stopPropagation();
+    document.querySelectorAll('.text-block').forEach(el => { el.style.fontSize = ''; });
+    saveBlocks();
+  }, { passive: false });
   fontResetBtn.addEventListener('click', () => {
     document.querySelectorAll('.text-block').forEach(el => { el.style.fontSize = ''; });
     saveBlocks();
   });
+
 
 
   function updateTransform() { canvas.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`; }
@@ -335,5 +345,3 @@
 </script>
 </body>
 </html>
-
-
