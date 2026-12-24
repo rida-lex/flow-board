@@ -13,9 +13,10 @@
   .text-block:hover { background-color: #f8f8f8; }
   .text-block[contenteditable="true"] { cursor: text; user-select: text; -webkit-user-select: text; background-color: #f4f4f5; z-index: 100; }
   .text-block.delete-confirm { background-color: #fee2e2 !important; color: #991b1b; }
-  .resize-handle { position: absolute; right: 2px; bottom: 2px; width: 14px; height: 14px; cursor: nwse-resize; opacity: 0; transition: opacity 0.15s; background: linear-gradient(135deg, transparent 50%, #a1a1aa 50%); border-bottom-right-radius: 4px; }
-  .text-block:hover .resize-handle, .text-block[contenteditable="true"] .resize-handle { opacity: 1; }
-  .text-block[contenteditable="true"] .resize-handle { display: none; }
+  .resize-handle { position: absolute; right: 2px; bottom: 2px; width: 16px; height: 16px; cursor: nwse-resize; opacity: 0; transition: opacity 0.15s; background: linear-gradient(135deg, transparent 50%, #a1a1aa 50%); border-bottom-right-radius: 4px; user-select: none; -webkit-user-select: none; }
+  .text-block:hover .resize-handle,
+  .text-block[contenteditable="true"] .resize-handle,
+  .text-block.selected .resize-handle { opacity: 1; }  
   .controls { position: fixed; bottom: 16px; right: 16px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; align-items: center; z-index: 1000; max-width: calc(100vw - 32px); }
   .ctrl-btn { padding: 8px 11px; font-size: 13px; color: #71717a; background: rgba(244, 244, 245, 0.9); border: none; border-radius: 6px; cursor: pointer; opacity: 0.65; transition: opacity 0.2s, background-color 0.2s, color 0.2s; }
   .ctrl-btn:hover, .ctrl-btn:active { opacity: 1; background: #e4e4e7; color: #18181b; }
@@ -65,11 +66,12 @@
   let mouseX = innerWidth / 2, mouseY = innerHeight / 2, panX = 0, panY = 0, scale = 1, isPanning = false, startPanX = 0, startPanY = 0, deletedHistory = [], hoveredBlock = null, selectedBlock = null;
   let blocks = JSON.parse(localStorage.getItem('white_canvas_blocks') || '[]');
 
-  function selectBlock(el) {
-    if (selectedBlock && selectedBlock !== el) selectedBlock.style.boxShadow = '';
+    function selectBlock(el) {
+    if (selectedBlock && selectedBlock !== el) selectedBlock.classList.remove('selected');
     selectedBlock = el;
-    if (selectedBlock) selectedBlock.style.boxShadow = '';
+    if (selectedBlock) selectedBlock.classList.add('selected');
   }
+
 
   function getTargetBlock() {
     if (document.activeElement?.classList.contains('text-block')) return document.activeElement;
@@ -114,10 +116,10 @@
   helpBtn.addEventListener('click', e => { e.stopPropagation(); helpWrap.classList.toggle('open'); });
   addEventListener('click', e => { if (!helpWrap.contains(e.target)) helpWrap.classList.remove('open'); });
 
-  function getBlockText(el) {
+    function getBlockText(el) {
     const clone = el.cloneNode(true), h = clone.querySelector('.resize-handle');
     if (h) h.remove();
-    return clone.innerText;
+    return clone.innerText.replace(/\u200B/g, '');
   }
 
   function saveBlocks() {
@@ -129,12 +131,17 @@
     localStorage.setItem('white_canvas_blocks', JSON.stringify(arr));
   }
 
-  function focusAtStart(el) {
-    if (!el.firstChild || el.firstChild.nodeType !== 3) el.insertBefore(document.createTextNode(''), el.firstChild);
+    function focusAtStart(el) {
+    if (!el.firstChild || el.firstChild.nodeType !== 3) {
+      el.insertBefore(document.createTextNode('\u200B'), el.firstChild);
+    } else if (el.firstChild.nodeValue === '') {
+      el.firstChild.nodeValue = '\u200B';
+    }
     el.focus();
     const r = document.createRange(), s = getSelection();
-    r.setStart(el.firstChild, 0); r.collapse(true); s.removeAllRanges(); s.addRange(r);
+    r.setStart(el.firstChild, 1); r.collapse(true); s.removeAllRanges(); s.addRange(r);
   }
+
 
   function placeCaretAtPoint(el, x, y) {
     el.focus();
