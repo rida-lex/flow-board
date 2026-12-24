@@ -35,6 +35,9 @@
 <body>
 <div id="canvas"></div>
 <div class="controls">
+  <button id="undo-btn" class="ctrl-btn" title="Отменить действие (Ctrl+Z)">&#8630;</button>
+  <button id="redo-btn" class="ctrl-btn" title="Повторить действие (Ctrl+Y)">&#8631;</button>
+
     <button id="font-dec" class="ctrl-btn" title="Уменьшить шрифт">A−</button>
   <button id="font-reset" class="ctrl-btn" title="Вернуть исходный шрифт (16px) всем блокам">A</button>
   <button id="font-inc" class="ctrl-btn" title="Увеличить шрифт">A+</button>
@@ -54,7 +57,7 @@
         <li><b>Двигать холст:</b> <kbd>Shift</kbd> + мышь или 1 пальцем по фону</li>
         <li><b>Масштаб:</b> <kbd>Ctrl</kbd> + колёсико или щипок 2 пальцами</li>
         <li><b>Удалить блок:</b> 2× правый клик или долгое нажатие на телефоне</li>
-        <li><b>Вернуть:</b> <kbd>Ctrl+Z</kbd> на пустом холсте</li>
+        <li><b>Отмена / повтор:</b> кнопки <kbd>&#8630;</kbd> <kbd>&#8631;</kbd> или <kbd>Ctrl+Z</kbd> / <kbd>Ctrl+Y</kbd></li>
 		<li><b>Размер шрифта:</b> клик/наведение + <kbd>A−</kbd>/<kbd>A+</kbd> или <kbd>Ctrl+[ / ]</kbd> (сброс <kbd>A</kbd>)</li>
 		<li><b>Закрыть справку:</b> на телефоне легкий тап ниже кнопок изменения размера шрифта</li>
 
@@ -137,14 +140,47 @@
     return clone.innerText.replace(/\u200B/g, '');
   }
 
+    let undoStack = [localStorage.getItem('white_canvas_blocks') || '[]'], redoStack = [], isRestoring = false;
+
   function saveBlocks() {
     const arr = [];
     document.querySelectorAll('.text-block').forEach(el => {
       const text = getBlockText(el);
       if (text.trim()) arr.push({ id: el.dataset.id, x: parseFloat(el.style.left), y: parseFloat(el.style.top), width: el.style.width || '', height: el.style.height || '', fontSize: el.style.fontSize || '', text });
     });
-    localStorage.setItem('white_canvas_blocks', JSON.stringify(arr));
+    const json = JSON.stringify(arr);
+    localStorage.setItem('white_canvas_blocks', json);
+    if (!isRestoring && undoStack[undoStack.length - 1] !== json) {
+      undoStack.push(json);
+      if (undoStack.length > 40) undoStack.shift();
+      redoStack = [];
+    }
   }
+
+  function applyState(json) {
+    isRestoring = true;
+    canvas.innerHTML = '';
+    hoveredBlock = null; selectedBlock = null;
+    JSON.parse(json).forEach(b => createBlock(b.x, b.y, b.text, false, b.width, b.height, b.fontSize));
+    localStorage.setItem('white_canvas_blocks', json);
+    isRestoring = false;
+  }
+
+  function undo() {
+    if (undoStack.length <= 1) return;
+    redoStack.push(undoStack.pop());
+    applyState(undoStack[undoStack.length - 1]);
+  }
+
+  function redo() {
+    if (!redoStack.length) return;
+    const next = redoStack.pop();
+    undoStack.push(next);
+    applyState(next);
+  }
+
+  document.getElementById('undo-btn').addEventListener('click', undo);
+  document.getElementById('redo-btn').addEventListener('click', redo);
 
     function focusAtStart(el) {
     if (!el.firstChild || el.firstChild.nodeType !== 3) {
@@ -382,7 +418,7 @@
       if (target) { target.classList.remove('delete-confirm'); target.contentEditable = "true"; if (hoveredBlock) placeCaretAtPoint(target, mouseX, mouseY); else placeCaretAtPoint(target, -1, -1); }
       return;
     }
-    if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ' && !document.activeElement?.classList.contains('text-block')) { if (deletedHistory.length) { e.preventDefault(); const l = deletedHistory.pop(); createBlock(l.x, l.y, l.text, false, l.width, l.height, l.fontSize); saveBlocks(); } return; }
+        if ((e.ctrlKey || e.metaKey) && (e.code === 'KeyZ' || e.code === 'KeyY') && !document.activeElement?.classList.contains('text-block')) { e.preventDefault(); e.code === 'KeyY' || e.shiftKey ? redo() : undo(); return; }
     if (document.activeElement?.classList.contains('text-block') || e.ctrlKey || e.altKey || e.metaKey || e.key.length > 1) return;
     createBlock((mouseX - panX) / scale - 40, (mouseY - panY) / scale - 18, '', true);
   }, true);
