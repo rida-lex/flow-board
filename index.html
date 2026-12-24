@@ -115,11 +115,20 @@
 
 
   function updateTransform() { canvas.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`; }
-    const toggleHelp = e => { e.preventDefault(); e.stopPropagation(); helpWrap.classList.toggle('open'); };
+      let helpJustClosed = false;
+  const toggleHelp = e => { e.preventDefault(); e.stopPropagation(); helpWrap.classList.toggle('open'); };
   helpBtn.addEventListener('touchend', toggleHelp, { passive: false });
   helpBtn.addEventListener('click', toggleHelp);
-  addEventListener('touchstart', e => { if (helpWrap.classList.contains('open') && !helpWrap.contains(e.target)) { e.preventDefault(); helpWrap.classList.remove('open'); } }, { passive: false });
+  addEventListener('touchstart', e => {
+    if (helpWrap.classList.contains('open') && !helpWrap.contains(e.target)) {
+      e.preventDefault();
+      helpWrap.classList.remove('open');
+      helpJustClosed = true;
+      setTimeout(() => { helpJustClosed = false; }, 350);
+    }
+  }, { passive: false });
   addEventListener('mousedown', e => { if (helpWrap.classList.contains('open') && !helpWrap.contains(e.target)) helpWrap.classList.remove('open'); });
+
 
 
     function getBlockText(el) {
@@ -291,7 +300,7 @@
 
     window.addEventListener('touchend', e => {
     if (touchPanning && !touchPanMoved && e.changedTouches.length === 1) {
-      if (helpWrap.classList.contains('open')) {
+      if (helpWrap.classList.contains('open') || helpJustClosed) {
         helpWrap.classList.remove('open');
       } else if (document.activeElement?.classList.contains('text-block')) {
         document.activeElement.blur();
