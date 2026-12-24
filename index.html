@@ -271,7 +271,7 @@
     }
   }, { passive: false, capture: true });
 
-    let pinchDist = 0, touchPanning = false, touchPanMoved = false, tStartX = 0, tStartY = 0;
+    let pinchDist = 0, touchPanning = false, touchPanMoved = false, tStartX = 0, tStartY = 0, blockJustBlurred = false;
   window.addEventListener('touchstart', e => {
     if (e.target.closest('.controls') || e.target.closest('.text-block')) return;
     if (document.activeElement?.classList.contains('text-block')) {
