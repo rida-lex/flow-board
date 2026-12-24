@@ -114,8 +114,12 @@
 
 
   function updateTransform() { canvas.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`; }
-  helpBtn.addEventListener('click', e => { e.stopPropagation(); helpWrap.classList.toggle('open'); });
-  addEventListener('click', e => { if (!helpWrap.contains(e.target)) helpWrap.classList.remove('open'); });
+    const toggleHelp = e => { e.preventDefault(); e.stopPropagation(); helpWrap.classList.toggle('open'); };
+  helpBtn.addEventListener('touchend', toggleHelp, { passive: false });
+  helpBtn.addEventListener('click', toggleHelp);
+  addEventListener('touchstart', e => { if (helpWrap.classList.contains('open') && !helpWrap.contains(e.target)) { e.preventDefault(); helpWrap.classList.remove('open'); } }, { passive: false });
+  addEventListener('mousedown', e => { if (helpWrap.classList.contains('open') && !helpWrap.contains(e.target)) helpWrap.classList.remove('open'); });
+
 
     function getBlockText(el) {
     const clone = el.cloneNode(true), h = clone.querySelector('.resize-handle');
