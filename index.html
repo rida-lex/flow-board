@@ -272,8 +272,14 @@
   }, { passive: false, capture: true });
 
     let pinchDist = 0, touchPanning = false, touchPanMoved = false, tStartX = 0, tStartY = 0;
+    let pinchDist = 0, touchPanning = false, touchPanMoved = false, tStartX = 0, tStartY = 0, blockJustBlurred = false;
   window.addEventListener('touchstart', e => {
     if (e.target.closest('.controls') || e.target.closest('.text-block')) return;
+    if (document.activeElement?.classList.contains('text-block')) {
+      document.activeElement.blur();
+      blockJustBlurred = true;
+      setTimeout(() => { blockJustBlurred = false; }, 350);
+    }
     if (e.touches.length === 1) {
       touchPanning = true; touchPanMoved = false;
       tStartX = e.touches[0].clientX; tStartY = e.touches[0].clientY;
@@ -298,10 +304,10 @@
     }
   }, { passive: false });
 
-    window.addEventListener('touchend', e => {
+  window.addEventListener('touchend', e => {
     if (touchPanning && !touchPanMoved && e.changedTouches.length === 1) {
-      if (helpWrap.classList.contains('open') || helpJustClosed) {
-        helpWrap.classList.remove('open');
+      if (helpWrap.classList.contains('open') || helpJustClosed || blockJustBlurred) {
+        blockJustBlurred = false;
       } else if (document.activeElement?.classList.contains('text-block')) {
         document.activeElement.blur();
       } else {
@@ -312,6 +318,7 @@
     }
     if (e.touches.length === 0) { touchPanning = false; pinchDist = 0; }
   });
+
 
 
 
