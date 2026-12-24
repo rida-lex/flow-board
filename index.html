@@ -307,7 +307,7 @@
     }
   }, { passive: false, capture: true });
 
-    let pinchDist = 0, touchPanning = false, touchPanMoved = false, tStartX = 0, tStartY = 0, blockJustBlurred = false;
+    let pinchDist = 0, touchPanning = false, touchPanMoved = false, tStartX = 0, tStartY = 0, blockJustBlurred = false, lastTouchTime = 0;
   window.addEventListener('touchstart', e => {
     if (e.target.closest('.controls') || e.target.closest('.text-block')) return;
     if (document.activeElement?.classList.contains('text-block')) {
@@ -352,6 +352,7 @@
       }
     }
     if (e.touches.length === 0) { touchPanning = false; pinchDist = 0; }
+	lastTouchTime = Date.now();
   });
 
 
@@ -370,6 +371,7 @@
   });
 
   addEventListener('mousedown', e => {
+	if (Date.now() - lastTouchTime < 500) return;
     if (e.target.closest('.controls')) return;
     if (e.button === 1 || (e.button === 0 && e.shiftKey)) { isPanning = true; startPanX = e.clientX - panX; startPanY = e.clientY - panY; document.body.style.cursor = 'grabbing'; return; }
     if (e.target === document.body || e.target === canvas) { e.preventDefault(); if (document.activeElement?.classList.contains('text-block')) document.activeElement.blur(); createBlock((e.clientX - panX) / scale - 40, (e.clientY - panY) / scale - 18, '', true); }
