@@ -31,6 +31,108 @@
   .help-popover kbd { background: #f4f4f5; border: 1px solid #e4e4e7; border-radius: 4px; padding: 1px 5px; font-family: inherit; font-size: 11.5px; color: #18181b; }
   .caret-hidden {caret-color: transparent !important; }
 
+/* === БЛОК ВЫБОРА ТЕМЫ === */
+.theme-switcher {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    margin-left: 10px;
+    vertical-align: middle;
+}
+
+.theme-presets {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+}
+
+.theme-presets.collapsed {
+    display: none;
+}
+
+/* Кнопка-стрелка цвета фона — с тем же серым шрифтом #71717a, что и на кнопках */
+.theme-toggle-btn {
+    background: transparent;
+    color: #71717a;
+    border: 1px solid rgba(113, 113, 122, 0.35);
+    border-radius: 4px;
+    padding: 0 5px;
+    height: 18px;
+    line-height: 16px;
+    font-size: 13px;
+    cursor: pointer;
+    opacity: 0.75;
+    transition: opacity 0.15s;
+}
+
+.theme-toggle-btn:hover {
+    opacity: 1;
+}
+
+.theme-dot {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(128, 128, 128, 0.5);
+    cursor: pointer;
+    padding: 0;
+    transition: transform 0.15s;
+}
+
+.theme-dot:hover {
+    transform: scale(1.15);
+}
+
+.theme-picker {
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: none;
+    cursor: pointer;
+    overflow: hidden;
+}
+
+.theme-picker::-webkit-color-swatch-wrapper {
+    padding: 0;
+}
+
+.theme-picker::-webkit-color-swatch {
+    border: 1.5px solid rgba(128, 128, 128, 0.5);
+    border-radius: 50%;
+}
+
+/* Поле ручного ввода HEX-кода — светлая подложка + шрифт #71717a */
+.theme-hex-input {
+    width: 68px;
+    padding: 2px 6px;
+    font-size: 12px;
+    font-family: monospace;
+    border: 1px solid rgba(113, 113, 122, 0.35);
+    border-radius: 4px;
+    background: rgba(244, 244, 245, 0.9);
+    color: #71717a;
+    outline: none;
+    text-transform: uppercase;
+}
+
+.theme-hex-input:focus {
+    border-color: #71717a;
+    color: #18181b;
+}
+
+/* === ФИКСИРОВАННЫЙ СВЕТЛЫЙ ФОН ЗАМЕТОК === */
+.text-block,
+.text-block:hover,
+.text-block[contenteditable="true"] {
+    background-color: rgba(255, 255, 255, 0.88) !important;
+    color: #1a1a1a !important;
+}
+
+
+
+
 </style>
 </head>
 <body>
@@ -61,6 +163,7 @@
         <li><b>Отмена / повтор:</b> кнопки <kbd>&#8630;</kbd> <kbd>&#8631;</kbd> или <kbd>Ctrl+Z</kbd> / <kbd>Ctrl+Y</kbd></li>
 		<li><b>Размер шрифта:</b> клик/наведение + <kbd>A−</kbd>/<kbd>A+</kbd> или <kbd>Ctrl+[ / ]</kbd> (сброс <kbd>A</kbd>)</li>
 		<li><b>Закрыть справку:</b> на телефоне легкий тап ниже кнопок изменения размера шрифта</li>
+		<li><b>Выбор цвета вручную:</b> завершить набор первых трех цифр цвета кликом по холсту или тап мимо</li>
 
       </ul>
     </div>
@@ -380,7 +483,8 @@
   addEventListener('mouseup', () => { if (isPanning) { isPanning = false; document.body.style.cursor = 'text'; } });
 
   addEventListener('keydown', e => {
-    if ((e.ctrlKey || e.metaKey) && (e.code === 'BracketLeft' || e.code === 'BracketRight')) {
+    if (e.target && e.target.classList && e.target.classList.contains('theme-hex-input')) return;
+	if ((e.ctrlKey || e.metaKey) && (e.code === 'BracketLeft' || e.code === 'BracketRight')) {
       e.preventDefault();
       changeBlockFontSize(e.code === 'BracketLeft' ? -2 : 2);
       return;
@@ -443,6 +547,155 @@
         document.addEventListener(eventName, handleUserActivity, true);
     });
 })();
+(() => {
+    const themes = [
+        { name: 'Белый', bg: '#ffffff' },
+        { name: 'Бумага', bg: '#f7f3e8' },
+        { name: 'Серый', bg: '#e5e7eb' }
+        // { name: 'Тёмный', bg: '#1e1e1e' }
+    ];
+
+    const toolbar = Array.from(document.querySelectorAll('button, a'))
+        .find(el => el.textContent.includes('Скачать') || el.textContent.includes('Очистить'))?.parentElement;
+
+    if (!toolbar) return;
+
+    const wrap = document.createElement('span');
+    wrap.className = 'theme-switcher';
+
+    const presetsWrap = document.createElement('span');
+    presetsWrap.className = 'theme-presets';
+
+    const toggleBtn = document.createElement('button');
+    toggleBtn.className = 'theme-toggle-btn';
+    toggleBtn.title = 'Показать или скрыть готовые цвета';
+    toggleBtn.textContent = '‹';
+
+    function setCollapsed(collapsed) {
+        presetsWrap.classList.toggle('collapsed', collapsed);
+        toggleBtn.textContent = collapsed ? '›' : '‹';
+    }
+
+    toggleBtn.onclick = (e) => {
+        e.stopPropagation();
+        setCollapsed(!presetsWrap.classList.contains('collapsed'));
+    };
+
+    function getContrastText(hexColor) {
+        const hex = hexColor.replace('#', '');
+        const r = parseInt(hex.substr(0, 2), 16);
+        const g = parseInt(hex.substr(2, 2), 16);
+        const b = parseInt(hex.substr(4, 2), 16);
+        const brightness = (r * 299 + g * 587 + b * 114) / 1000;
+        return brightness > 128 ? '#1a1a1a' : '#f0f0f0';
+    }
+
+    const colorInput = document.createElement('input');
+    colorInput.type = 'color';
+    colorInput.className = 'theme-picker';
+    colorInput.title = 'Выбрать через палитру';
+
+    const hexInput = document.createElement('input');
+    hexInput.type = 'text';
+    hexInput.className = 'theme-hex-input';
+    hexInput.placeholder = '#8C7D6A';
+    hexInput.maxLength = 7;
+    hexInput.title = 'Введите HEX-код цвета (например, #8C7D6A)';
+
+    function applyTheme(bgColor, isCustom = false) {
+        const normalized = (bgColor.startsWith('#') ? bgColor : '#' + bgColor).toLowerCase();
+        if (!/^#[0-9a-f]{6}$/.test(normalized)) return;
+
+        const textColor = getContrastText(normalized);
+        document.documentElement.style.backgroundColor = normalized;
+        document.body.style.backgroundColor = normalized;
+        document.body.style.color = textColor;
+
+        colorInput.value = normalized;
+        hexInput.value = normalized.toUpperCase();
+        localStorage.setItem('canvas-theme-bg', normalized);
+
+        // Если выбран пользовательский цвет — сворачиваем готовые кружочки
+        if (isCustom) {
+            setCollapsed(true);
+        }
+    }
+
+    // Готовые кружочки
+    themes.forEach(theme => {
+        const btn = document.createElement('button');
+        btn.className = 'theme-dot';
+        btn.title = theme.name;
+        btn.style.backgroundColor = theme.bg;
+        btn.onclick = (e) => {
+            e.stopPropagation();
+            applyTheme(theme.bg, false);
+        };
+        presetsWrap.appendChild(btn);
+    });
+
+    wrap.appendChild(presetsWrap);
+    wrap.appendChild(toggleBtn);
+
+    // Палитра
+    colorInput.onclick = (e) => e.stopPropagation();
+    colorInput.oninput = (e) => applyTheme(e.target.value, true);
+    wrap.appendChild(colorInput);
+
+           // Ручной ввод HEX-кода: перехватываем нажатия на уровне window раньше основного холста
+    ['click', 'mousedown', 'touchstart', 'keydown', 'keypress', 'keyup'].forEach(evt => {
+        window.addEventListener(evt, (e) => {
+            if (e.target === hexInput) {
+                e.stopImmediatePropagation();
+            }
+        }, true);
+    });
+
+       // Вспомогательная функция: превращает #333 в #333333 и применяет цвет
+    function parseAndApplyHex(rawVal) {
+        let val = rawVal.trim();
+        if (!val) return;
+        if (!val.startsWith('#')) val = '#' + val;
+
+        // Если введён короткий код из 3 символов (например, #333 -> #333333)
+        if (/^#[0-9A-Fa-f]{3}$/.test(val)) {
+            val = '#' + val[1] + val[1] + val[2] + val[2] + val[3] + val[3];
+        }
+
+        if (/^#[0-9A-Fa-f]{6}$/.test(val)) {
+            applyTheme(val, true);
+        }
+    }
+
+    // При вводе 6 символов цвет применяется сразу на лету
+    hexInput.addEventListener('input', (e) => {
+        let val = e.target.value.trim();
+        if (val && !val.startsWith('#')) val = '#' + val;
+        if (/^#[0-9A-Fa-f]{6}$/.test(val)) {
+            applyTheme(val, true);
+        }
+    });
+
+    // А короткий код из 3 символов (#333) сработает по нажатию Enter или при клике мимо поля
+    hexInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            parseAndApplyHex(hexInput.value);
+            hexInput.blur();
+        }
+    });
+    hexInput.addEventListener('blur', () => parseAndApplyHex(hexInput.value));
+
+
+    wrap.appendChild(hexInput);
+    toolbar.appendChild(wrap);
+
+    // Восстанавливаем сохранённый цвет при загрузке
+    const savedBg = (localStorage.getItem('canvas-theme-bg') || '#ffffff').toLowerCase();
+    const isPreset = themes.some(t => t.bg.toLowerCase() === savedBg);
+    applyTheme(savedBg, !isPreset);
+})();
+
 
 </script>
 </body>
