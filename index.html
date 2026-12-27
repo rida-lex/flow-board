@@ -254,11 +254,12 @@
     font-size: 12px;
   }
 
-  /* 1. Верхний ряд: листы (тянутся влево) + отмена + шрифт + яркость + масштаб */
+  /* 1. Верхний ряд: листы (прижаты к кнопкам справа и свободно крутятся) */
   .sheets-bar {
     order: 1;
-    flex: 1 1 120px; /* Занимает оставшееся место слева в верхнем ряду */
-    justify-content: flex-end;
+    flex: 0 1 auto;
+    justify-content: flex-start;
+    max-width: 100%;
     padding-bottom: 2px;
   }
 
