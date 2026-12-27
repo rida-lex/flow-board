@@ -875,9 +875,14 @@
   }
 
   // Не даём кликам по панели листов создавать пустые блоки на холсте
-  ['mousedown', 'touchstart'].forEach(evt => {
-    sheetsBar.addEventListener(evt, e => e.stopPropagation(), { passive: true });
-  });
+   
+    const controlsPanel = document.querySelector('.controls');
+  if (controlsPanel) {
+    ['mousedown', 'touchstart'].forEach(evt => {
+      controlsPanel.addEventListener(evt, e => e.stopPropagation(), { passive: true });
+    });
+  }
+
 
   renderSheets();
 
