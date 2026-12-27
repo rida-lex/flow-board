@@ -234,6 +234,60 @@
 #add-sheet-btn { font-weight: 600; padding: 7px 10px; }
 
 
+/* === КОМПАКТНАЯ ПАНЕЛЬ В 2 РЯДА НА ТЕЛЕФОНЕ === */
+@media (max-width: 768px) {
+  .controls {
+    bottom: 10px;
+    left: 8px;
+    right: 8px;
+    gap: 4px;
+  }
+
+  /* Делаем кнопки и вкладки чуть компактнее, чтобы уверенно влезали в 2 ряда */
+  .ctrl-btn {
+    padding: 6px 8px;
+    font-size: 12px;
+  }
+
+  .sheet-tab {
+    padding: 5px 8px;
+    font-size: 12px;
+  }
+
+  /* 1. Верхний ряд: листы (тянутся влево) + отмена + шрифт + яркость + масштаб */
+  .sheets-bar {
+    order: 1;
+    flex: 1 1 120px; /* Занимает оставшееся место слева в верхнем ряду */
+    justify-content: flex-end;
+    padding-bottom: 2px;
+  }
+
+  #undo-btn, #redo-btn,
+  #font-dec, #font-reset, #font-inc,
+  #bright-dec, #bright-reset, #bright-inc,
+  #zoom-btn {
+    order: 2;
+  }
+
+  /* 2. Нижний ряд: Очистить + Скачать + Справка + Выбор цвета */
+  #clear-btn,
+  #export-btn,
+  .help-wrap,
+  .theme-switcher {
+    order: 3;
+  }
+
+  .theme-switcher {
+    margin-left: 2px;
+    gap: 4px;
+  }
+
+  .theme-hex-input {
+    width: 60px;
+    font-size: 11px;
+    padding: 2px 4px;
+  }
+}
 
 
 
