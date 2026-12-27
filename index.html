@@ -16,8 +16,28 @@
   .resize-handle { position: absolute; right: 2px; bottom: 2px; width: 16px; height: 16px; cursor: nwse-resize; opacity: 0; transition: opacity 0.15s; background: linear-gradient(135deg, transparent 50%, #a1a1aa 50%); border-bottom-right-radius: 4px; user-select: none; -webkit-user-select: none; }
   .text-block:hover .resize-handle,
   .text-block[contenteditable="true"] .resize-handle,
-  .text-block.selected .resize-handle { opacity: 1; }  
-  .controls { position: fixed; bottom: 16px; right: 16px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; align-items: center; z-index: 1000; max-width: calc(100vw - 32px); }
+  .text-block.selected .resize-handle { opacity: 1; } 
+
+
+  
+    .controls {
+    position: fixed;
+    bottom: 16px;
+    left: 16px;
+    right: 16px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px;
+    align-items: center;
+    z-index: 1000;
+    pointer-events: none;
+  }
+  .controls > * { pointer-events: auto; }
+
+  
+  
+  
   .ctrl-btn { padding: 8px 11px; font-size: 13px; color: #71717a; background: rgba(244, 244, 245, 0.9); border: none; border-radius: 6px; cursor: pointer; opacity: 0.65; transition: opacity 0.2s, background-color 0.2s, color 0.2s; }
   .ctrl-btn:hover, .ctrl-btn:active { opacity: 1; background: #e4e4e7; color: #18181b; }
   .ctrl-btn.confirm-clear { opacity: 1; background: #fee2e2; color: #991b1b; }
@@ -111,7 +131,7 @@
     font-family: monospace;
     border: 1px solid rgba(113, 113, 122, 0.35);
     border-radius: 4px;
-    background: rgba(244, 244, 245, 0.9);
+    background: rgba(244, 244, 245, 0.45);
     color: #71717a;
     outline: none;
     text-transform: uppercase;
@@ -122,13 +142,98 @@
     color: #18181b;
 }
 
-/* === ФИКСИРОВАННЫЙ СВЕТЛЫЙ ФОН ЗАМЕТОК === */
+/* === ФИКСИРОВАННЫЙ СВЕТЛЫЙ ФОН ЗАМЕТОК И ЯРКОСТЬ ШРИФТА === */
 .text-block,
 .text-block:hover,
 .text-block[contenteditable="true"] {
+    --text-opacity: 0.85;
     background-color: rgba(255, 255, 255, 0.88) !important;
-    color: #1a1a1a !important;
+    color: rgba(15, 15, 15, var(--text-opacity)) !important;
 }
+
+
+/* === ВКЛАДКИ ЛИСТОВ (ВНИЗУ СЛЕВА) === */
+.sheets-bar {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-right: auto;
+    flex: 1 1 240px;
+    min-width: 0;
+    overflow-x: auto;
+    padding-bottom: 4px; /* Небольшой отступ, чтобы полоса не прилипала к вкладкам */
+    scrollbar-width: thin;
+    scrollbar-color: rgba(113, 113, 122, 0.35) transparent;
+}
+
+.sheets-bar::-webkit-scrollbar {
+    height: 4px;
+}
+
+.sheets-bar::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.sheets-bar::-webkit-scrollbar-thumb {
+    background: rgba(113, 113, 122, 0.35);
+    border-radius: 4px;
+}
+
+.sheets-bar::-webkit-scrollbar-thumb:hover {
+    background: rgba(113, 113, 122, 0.65);
+}
+
+
+.sheet-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 11px;
+    font-size: 13px;
+    color: #71717a;
+    /* Было rgba(244, 244, 245, 0.85) — делаем неактивные вкладки полупрозрачнее: */
+    background: rgba(244, 244, 245, 0.45);
+    border: 1px solid transparent;
+    border-radius: 6px;
+    cursor: pointer;
+    opacity: 0.72;
+    white-space: nowrap;
+    user-select: none;
+    transition: opacity 0.2s, background-color 0.2s, color 0.2s;
+}
+.sheet-tab:hover { opacity: 1; background: #e4e4e7; color: #18181b; }
+.sheet-tab.active {
+    opacity: 1;
+    /* Было rgba(255, 255, 255, 0.96) — убираем яркую белизну до мягкого полупрозрачного тона: */
+    background: rgba(244, 244, 245, 0.65);
+    color: #18181b;
+    font-weight: 500;
+    border-color: rgba(113, 113, 122, 0.28);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+}
+.sheet-del {
+    font-size: 14px;
+    line-height: 1;
+    color: #a1a1aa;
+    padding: 0 2px;
+    border-radius: 3px;
+}
+.sheet-del:hover { color: #ef4444; background: rgba(239, 68, 68, 0.12); }
+.sheet-del.confirm { color: #991b1b; background: #fee2e2; font-weight: 700; }
+
+.sheet-rename-input {
+    width: 90px;
+    font-size: 13px;
+    font-family: inherit;
+    color: #18181b;
+    background: #ffffff;
+    border: 1px solid #71717a;
+    border-radius: 4px;
+    padding: 1px 4px;
+    outline: none;
+}
+#add-sheet-btn { font-weight: 600; padding: 7px 10px; }
+
 
 
 
@@ -136,14 +241,24 @@
 </style>
 </head>
 <body>
+<body>
+<body>
 <div id="canvas"></div>
 <div class="controls">
+  <div class="sheets-bar" id="sheets-bar"></div>
+
+
   <button id="undo-btn" class="ctrl-btn" title="Отменить действие (Ctrl+Z)">&#8630;</button>
   <button id="redo-btn" class="ctrl-btn" title="Повторить действие (Ctrl+Y)">&#8631;</button>
 
-    <button id="font-dec" class="ctrl-btn" title="Уменьшить шрифт">A−</button>
+  <button id="font-dec" class="ctrl-btn" title="Уменьшить шрифт">A−</button>
   <button id="font-reset" class="ctrl-btn" title="Вернуть исходный шрифт (16px) всем блокам">A</button>
   <button id="font-inc" class="ctrl-btn" title="Увеличить шрифт">A+</button>
+  
+  <button id="bright-dec" class="ctrl-btn" title="Сделать шрифт бледнее">◐−</button>
+  <button id="bright-reset" class="ctrl-btn" title="Вернуть нормальную яркость шрифта">◐</button>
+  <button id="bright-inc" class="ctrl-btn" title="Сделать шрифт насыщеннее">◐+</button>
+  
   <button id="zoom-btn" class="ctrl-btn" title="Сбросить масштаб 100%">100%</button>
   <button id="clear-btn" class="ctrl-btn">Очистить</button>
   <button id="export-btn" class="ctrl-btn">Скачать .txt</button>
@@ -162,6 +277,7 @@
         <li><b>Удалить блок:</b> 2× правый клик или долгое нажатие на телефоне</li>
         <li><b>Отмена / повтор:</b> кнопки <kbd>&#8630;</kbd> <kbd>&#8631;</kbd> или <kbd>Ctrl+Z</kbd> / <kbd>Ctrl+Y</kbd></li>
 		<li><b>Размер шрифта:</b> клик/наведение + <kbd>A−</kbd>/<kbd>A+</kbd> или <kbd>Ctrl+[ / ]</kbd> (сброс <kbd>A</kbd>)</li>
+		<li><b>Яркость текста:</b> клик/наведение + <kbd>◐−</kbd>/<kbd>◐+</kbd> (сброс <kbd>◐</kbd>)</li>
 		<li><b>Закрыть справку:</b> на телефоне легкий тап ниже кнопок изменения размера шрифта</li>
 		<li><b>Выбор цвета вручную:</b> завершить набор первых трех цифр цвета кликом по холсту или тап мимо</li>
 
@@ -173,7 +289,29 @@
 <script>
   const canvas = document.getElementById('canvas'), exportBtn = document.getElementById('export-btn'), clearBtn = document.getElementById('clear-btn'), helpWrap = document.getElementById('help-wrap'), helpBtn = document.getElementById('help-btn'), zoomBtn = document.getElementById('zoom-btn');
   let mouseX = innerWidth / 2, mouseY = innerHeight / 2, panX = 0, panY = 0, scale = 1, isPanning = false, startPanX = 0, startPanY = 0, deletedHistory = [], hoveredBlock = null, selectedBlock = null;
-  let blocks = JSON.parse(localStorage.getItem('white_canvas_blocks') || '[]');
+    // === УПРАВЛЕНИЕ ЛИСТАМИ (КАК В EXCEL) ===
+  const SHEETS_KEY = 'white_canvas_sheets_v1';
+  let sheetsData = JSON.parse(localStorage.getItem(SHEETS_KEY) || 'null');
+
+  if (!sheetsData || !Array.isArray(sheetsData.sheets) || !sheetsData.sheets.length) {
+    const legacyBlocks = JSON.parse(localStorage.getItem('white_canvas_blocks') || '[]');
+    sheetsData = {
+      activeId: 'sheet_1',
+      sheets: [{ id: 'sheet_1', name: 'Лист 1', blocks: legacyBlocks }]
+    };
+    localStorage.setItem(SHEETS_KEY, JSON.stringify(sheetsData));
+  }
+
+  function getActiveSheet() {
+    return sheetsData.sheets.find(s => s.id === sheetsData.activeId) || sheetsData.sheets[0];
+  }
+
+  function persistSheets() {
+    localStorage.setItem(SHEETS_KEY, JSON.stringify(sheetsData));
+  }
+
+  let blocks = getActiveSheet().blocks || [];
+
 
     function selectBlock(el) {
     if (selectedBlock && selectedBlock !== el) selectedBlock.classList.remove('selected');
@@ -207,7 +345,7 @@
     btn.addEventListener('click', () => changeBlockFontSize(delta));
   });
 
-  const fontResetBtn = document.getElementById('font-reset');
+    const fontResetBtn = document.getElementById('font-reset');
   fontResetBtn.addEventListener('mousedown', e => e.preventDefault());
   fontResetBtn.addEventListener('touchend', e => {
     e.preventDefault(); e.stopPropagation();
@@ -218,6 +356,43 @@
     document.querySelectorAll('.text-block').forEach(el => { el.style.fontSize = ''; });
     saveBlocks();
   });
+
+  // === УПРАВЛЕНИЕ ЯРКОСТЬЮ ШРИФТА ===
+  const DEFAULT_OPACITY = 0.85, MIN_OPACITY = 0.25, MAX_OPACITY = 1.00, OPACITY_STEP = 0.15;
+
+  function setBlockOpacity(block, val) {
+    block.dataset.opacity = val;
+    block.style.setProperty('--text-opacity', val);
+  }
+
+  function changeBlockBrightness(mode) {
+    const target = getTargetBlock();
+    if (!target) return;
+    selectBlock(target);
+    let current = parseFloat(target.dataset.opacity ?? DEFAULT_OPACITY);
+    let next = current;
+    if (mode === 'dec') next = Math.max(MIN_OPACITY, +(current - OPACITY_STEP).toFixed(2));
+    else if (mode === 'inc') next = Math.min(MAX_OPACITY, +(current + OPACITY_STEP).toFixed(2));
+    else if (mode === 'reset') next = DEFAULT_OPACITY;
+    setBlockOpacity(target, next);
+    saveBlocks();
+  }
+
+  Array.of(
+    { id: 'bright-dec', mode: 'dec' },
+    { id: 'bright-reset', mode: 'reset' },
+    { id: 'bright-inc', mode: 'inc' }
+  ).forEach(({ id, mode }) => {
+    const btn = document.getElementById(id);
+    btn.addEventListener('mousedown', e => e.preventDefault());
+    btn.addEventListener('touchend', e => {
+      e.preventDefault();
+      e.stopPropagation();
+      changeBlockBrightness(mode);
+    }, { passive: false });
+    btn.addEventListener('click', () => changeBlockBrightness(mode));
+  });
+
 
 
 
@@ -244,20 +419,34 @@
     return clone.innerText.replace(/\u200B/g, '');
   }
 
-    let undoStack = [localStorage.getItem('white_canvas_blocks') || '[]'], redoStack = [], isRestoring = false;
+      let undoStack = [JSON.stringify(getActiveSheet().blocks || [])], redoStack = new Array(), isRestoring = false;
 
   function saveBlocks() {
-    const arr = [];
+    const arr = new Array();
     document.querySelectorAll('.text-block').forEach(el => {
       const text = getBlockText(el);
-      if (text.trim()) arr.push({ id: el.dataset.id, x: parseFloat(el.style.left), y: parseFloat(el.style.top), width: el.style.width || '', height: el.style.height || '', fontSize: el.style.fontSize || '', text });
+      if (text.trim()) {
+        arr.push({
+          id: el.dataset.id,
+          x: parseFloat(el.style.left),
+          y: parseFloat(el.style.top),
+          width: el.style.width || '',
+          height: el.style.height || '',
+          fontSize: el.style.fontSize || '',
+          opacity: el.dataset.opacity || String(DEFAULT_OPACITY),
+          text
+        });
+      }
     });
+    const sheet = getActiveSheet();
+    sheet.blocks = arr;
+    persistSheets();
+
     const json = JSON.stringify(arr);
-    localStorage.setItem('white_canvas_blocks', json);
-    if (!isRestoring && undoStack[undoStack.length - 1] !== json) {
+    if (!isRestoring && undoStack.at(-1) !== json) {
       undoStack.push(json);
       if (undoStack.length > 40) undoStack.shift();
-      redoStack = [];
+      redoStack = new Array();
     }
   }
 
@@ -265,10 +454,14 @@
     isRestoring = true;
     canvas.innerHTML = '';
     hoveredBlock = null; selectedBlock = null;
-    JSON.parse(json).forEach(b => createBlock(b.x, b.y, b.text, false, b.width, b.height, b.fontSize));
-    localStorage.setItem('white_canvas_blocks', json);
+    const parsed = JSON.parse(json);
+    parsed.forEach(b => createBlock(b.x, b.y, b.text, false, b.width, b.height, b.fontSize, b.opacity));
+    getActiveSheet().blocks = parsed;
+    persistSheets();
     isRestoring = false;
   }
+
+
 
   function undo() {
     if (undoStack.length <= 1) return;
@@ -309,17 +502,26 @@
     else { const er = document.createRange(); er.selectNodeContents(el); er.collapse(false); s.removeAllRanges(); s.addRange(er); }
   }
 
-  function deleteBlock(block) {
-    deletedHistory.push({ x: parseFloat(block.style.left), y: parseFloat(block.style.top), width: block.style.width || '', height: block.style.height || '', fontSize: block.style.fontSize || '', text: getBlockText(block) });
+    function deleteBlock(block) {
+    deletedHistory.push({
+      x: parseFloat(block.style.left),
+      y: parseFloat(block.style.top),
+      width: block.style.width || '',
+      height: block.style.height || '',
+      fontSize: block.style.fontSize || '',
+      opacity: block.dataset.opacity || String(DEFAULT_OPACITY),
+      text: getBlockText(block)
+    });
     if (hoveredBlock === block) hoveredBlock = null;
     if (selectedBlock === block) selectedBlock = null;
     block.remove(); saveBlocks();
   }
-  function createBlock(x, y, text = '', autoFocus = true, width = '', height = '', fontSize = '') {
+  function createBlock(x, y, text = '', autoFocus = true, width = '', height = '', fontSize = '', opacity = '') {
     const block = document.createElement('div');
     block.className = 'text-block'; block.contentEditable = autoFocus ? "true" : "false"; block.spellcheck = false;
     block.dataset.id = Date.now() + Math.random(); block.style.left = x + 'px'; block.style.top = y + 'px';
     if (fontSize) block.style.fontSize = fontSize;
+    setBlockOpacity(block, opacity || DEFAULT_OPACITY);
     if (width || height) { block.classList.add('custom-size'); if (width) block.style.width = width; if (height) block.style.height = height; }
     block.appendChild(document.createTextNode(text));
 
@@ -392,7 +594,8 @@
     if (autoFocus) focusAtStart(block);
   }
 
-      blocks.forEach(b => createBlock(b.x, b.y, b.text, false, b.width, b.height, b.fontSize));
+        blocks.forEach(b => createBlock(b.x, b.y, b.text, false, b.width, b.height, b.fontSize, b.opacity));
+
 
   function setZoom(newScale, cx, cy) {
     newScale = Math.min(Math.max(0.2, newScale), 4);
@@ -483,7 +686,7 @@
   addEventListener('mouseup', () => { if (isPanning) { isPanning = false; document.body.style.cursor = 'text'; } });
 
   addEventListener('keydown', e => {
-    if (e.target && e.target.classList && e.target.classList.contains('theme-hex-input')) return;
+    if (e.target && e.target.classList && (e.target.classList.contains('theme-hex-input') || e.target.classList.contains('sheet-rename-input'))) return;
 	if ((e.ctrlKey || e.metaKey) && (e.code === 'BracketLeft' || e.code === 'BracketRight')) {
       e.preventDefault();
       changeBlockFontSize(e.code === 'BracketLeft' ? -2 : 2);
@@ -505,11 +708,179 @@
     createBlock((mouseX - panX) / scale - 40, (mouseY - panY) / scale - 18, '', true);
   }, true);
 
-  let clearTimer = null;
+    let clearTimer = null;
   clearBtn.addEventListener('click', () => {
-    if (clearBtn.classList.contains('confirm-clear')) { clearTimeout(clearTimer); canvas.innerHTML = ''; localStorage.removeItem('white_canvas_blocks'); deletedHistory = []; hoveredBlock = null; panX = 0; panY = 0; scale = 1; zoomBtn.innerText = '100%'; updateTransform(); clearBtn.classList.remove('confirm-clear'); clearBtn.innerText = 'Очистить'; }
-    else { clearBtn.classList.add('confirm-clear'); clearBtn.innerText = 'Точно очистить?'; clearTimer = setTimeout(() => { clearBtn.classList.remove('confirm-clear'); clearBtn.innerText = 'Очистить'; }, 3000); }
+    if (clearBtn.classList.contains('confirm-clear')) {
+      clearTimeout(clearTimer);
+      canvas.innerHTML = '';
+      getActiveSheet().blocks = new Array();
+      persistSheets();
+      undoStack = ['[]'];
+      redoStack = new Array();
+      deletedHistory = new Array();
+      hoveredBlock = null;
+      selectedBlock = null;
+      panX = 0; panY = 0; scale = 1;
+      zoomBtn.innerText = '100%';
+      updateTransform();
+      clearBtn.classList.remove('confirm-clear');
+      clearBtn.innerText = 'Очистить';
+    } else {
+      clearBtn.classList.add('confirm-clear');
+      clearBtn.innerText = 'Точно очистить?';
+      clearTimer = setTimeout(() => { clearBtn.classList.remove('confirm-clear'); clearBtn.innerText = 'Очистить'; }, 3000);
+    }
   });
+
+
+  // === ОТРИСОВКА И УПРАВЛЕНИЕ ВКЛАДКАМИ ЛИСТОВ ===
+  const sheetsBar = document.getElementById('sheets-bar');
+
+  function switchSheet(id) {
+    if (sheetsData.activeId === id) return;
+    if (document.activeElement?.classList.contains('text-block')) {
+      document.activeElement.blur();
+    }
+    saveBlocks();
+    sheetsData.activeId = id;
+    persistSheets();
+
+    const sheet = getActiveSheet();
+    const json = JSON.stringify(sheet.blocks || new Array());
+    undoStack = [json];
+    redoStack = new Array();
+    deletedHistory = new Array();
+
+    applyState(json);
+    panX = 0; panY = 0; scale = 1;
+    zoomBtn.innerText = '100%';
+    updateTransform();
+    renderSheets();
+  }
+
+  function addSheet() {
+    saveBlocks();
+    const newId = 'sheet_' + Date.now();
+    const num = sheetsData.sheets.length + 1;
+    sheetsData.sheets.push({ id: newId, name: 'Лист ' + num, blocks: new Array() });
+    switchSheet(newId);
+    sheetsBar.scrollLeft = sheetsBar.scrollWidth;
+  }
+
+  function deleteSheet(id) {
+    if (sheetsData.sheets.length <= 1) return;
+    const idx = sheetsData.sheets.findIndex(s => s.id === id);
+    if (idx === -1) return;
+    sheetsData.sheets.splice(idx, 1);
+    if (sheetsData.activeId === id) {
+      const nextSheet = sheetsData.sheets[Math.max(0, idx - 1)];
+      sheetsData.activeId = nextSheet.id;
+      const json = JSON.stringify(nextSheet.blocks || new Array());
+      undoStack = [json];
+      redoStack = new Array();
+      applyState(json);
+    }
+    persistSheets();
+    renderSheets();
+  }
+
+  function startRenameSheet(tabEl, sheet) {
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'sheet-rename-input';
+    input.value = sheet.name;
+    input.maxLength = 24;
+
+    ['click', 'mousedown', 'touchstart', 'keydown', 'keypress', 'keyup'].forEach(evt => {
+      input.addEventListener(evt, e => e.stopPropagation());
+    });
+
+    const finish = () => {
+      const val = input.value.trim();
+      if (val) sheet.name = val;
+      persistSheets();
+      renderSheets();
+    };
+
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); input.blur(); }
+      if (e.key === 'Escape') { e.preventDefault(); renderSheets(); }
+    });
+    input.addEventListener('blur', finish);
+
+    tabEl.innerHTML = '';
+    tabEl.appendChild(input);
+    input.focus();
+    input.select();
+  }
+
+  function renderSheets() {
+    sheetsBar.innerHTML = '';
+    sheetsData.sheets.forEach(sheet => {
+      const isActive = sheet.id === sheetsData.activeId;
+      const tab = document.createElement('div');
+      tab.className = 'sheet-tab' + (isActive ? ' active' : '');
+      tab.title = 'Клик — открыть, двойной клик — переименовать';
+
+      const label = document.createElement('span');
+      label.textContent = sheet.name;
+      tab.appendChild(label);
+
+      // Кнопка удаления листа (показывается, если листов больше одного)
+      if (sheetsData.sheets.length > 1) {
+        const del = document.createElement('span');
+        del.className = 'sheet-del';
+        del.textContent = '×';
+        del.title = 'Удалить лист (2 клика)';
+        let delConfirmTimer = null;
+
+        del.addEventListener('click', e => {
+          e.stopPropagation();
+          if (del.classList.contains('confirm')) {
+            clearTimeout(delConfirmTimer);
+            deleteSheet(sheet.id);
+          } else {
+            del.classList.add('confirm');
+            delConfirmTimer = setTimeout(() => del.classList.remove('confirm'), 2500);
+          }
+        });
+        tab.appendChild(del);
+      }
+
+      // Долгое нажатие на телефоне для переименования
+      let pressTimer = null;
+      tab.addEventListener('touchstart', () => {
+        pressTimer = setTimeout(() => startRenameSheet(tab, sheet), 550);
+      }, { passive: true });
+      tab.addEventListener('touchend', () => clearTimeout(pressTimer));
+      tab.addEventListener('touchmove', () => clearTimeout(pressTimer));
+
+      tab.addEventListener('click', () => switchSheet(sheet.id));
+      tab.addEventListener('dblclick', e => {
+        e.stopPropagation();
+        startRenameSheet(tab, sheet);
+      });
+
+      sheetsBar.appendChild(tab);
+    });
+
+    // Кнопка добавления нового листа (+)
+    const addBtn = document.createElement('button');
+    addBtn.id = 'add-sheet-btn';
+    addBtn.className = 'ctrl-btn';
+    addBtn.title = 'Создать новый лист';
+    addBtn.textContent = '+';
+    addBtn.addEventListener('click', addSheet);
+    sheetsBar.appendChild(addBtn);
+  }
+
+  // Не даём кликам по панели листов создавать пустые блоки на холсте
+  ['mousedown', 'touchstart'].forEach(evt => {
+    sheetsBar.addEventListener(evt, e => e.stopPropagation(), { passive: true });
+  });
+
+  renderSheets();
+
 
   exportBtn.addEventListener('click', () => {
     const all = Array.from(document.querySelectorAll('.text-block')).map(el => ({ x: parseFloat(el.style.left), y: parseFloat(el.style.top), text: getBlockText(el).trim() })).filter(b => b.text).sort((a, b) => Math.abs(a.y - b.y) > 25 ? a.y - b.y : a.x - b.x);
