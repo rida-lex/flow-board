@@ -157,14 +157,14 @@
     display: flex;
     align-items: center;
     gap: 5px;
-    margin-right: auto;
-    flex: 1 1 240px;
-    min-width: 0;
+    flex: 0 1 auto;      /* Не растягивается впустую, прижимается к кнопкам справа */
+    max-width: 100%;     /* Не вылезает за левый край экрана при большом числе листов */
     overflow-x: auto;
-    padding-bottom: 4px; /* Небольшой отступ, чтобы полоса не прилипала к вкладкам */
+    padding-bottom: 4px;
     scrollbar-width: thin;
     scrollbar-color: rgba(113, 113, 122, 0.35) transparent;
 }
+
 
 .sheets-bar::-webkit-scrollbar {
     height: 4px;
@@ -191,16 +191,16 @@
     padding: 7px 11px;
     font-size: 13px;
     color: #71717a;
-    /* Было rgba(244, 244, 245, 0.85) — делаем неактивные вкладки полупрозрачнее: */
-    background: rgba(244, 244, 245, 0.45);
+    background: rgba(244, 244, 245, 0.9);
     border: 1px solid transparent;
     border-radius: 6px;
     cursor: pointer;
-    opacity: 0.72;
+    opacity: 0.65;
     white-space: nowrap;
     user-select: none;
     transition: opacity 0.2s, background-color 0.2s, color 0.2s;
 }
+
 .sheet-tab:hover { opacity: 1; background: #e4e4e7; color: #18181b; }
 .sheet-tab.active {
     opacity: 1;
