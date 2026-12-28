@@ -41,13 +41,13 @@
   .ctrl-btn { padding: 8px 11px; font-size: 13px; color: #71717a; background: rgba(244, 244, 245, 0.9); border: none; border-radius: 6px; cursor: pointer; opacity: 0.65; transition: opacity 0.2s, background-color 0.2s, color 0.2s; }
   .ctrl-btn:hover, .ctrl-btn:active { opacity: 1; background: #e4e4e7; color: #18181b; }
   .ctrl-btn.confirm-clear { opacity: 1; background: #fee2e2; color: #991b1b; }
-    .help-wrap { position: relative; }
+     .help-wrap { position: relative; }
   #help-btn { font-weight: 600; }
   .help-popover {
     position: absolute;
-    bottom: 42px;
-    right: 0;
-    width: min(330px, calc(100vw - 32px));
+    bottom: 34px;
+    right: -70px;
+    width: min(350px, calc(100vw - 32px));
     max-height: min(460px, calc(100dvh - 85px));
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -70,11 +70,33 @@
     pointer-events: none;
     cursor: default;
   }
+  /* Невидимый мостик между кнопкой ? и окном, чтобы справка не закрывалась при движении мыши */
+  .help-wrap::after {
+    content: "";
+    position: absolute;
+    left: -20px;
+    right: -20px;
+    bottom: 100%;
+    height: 14px;
+    display: none;
+  }
+  .help-wrap:hover::after { display: block; }
   .help-popover::-webkit-scrollbar { width: 4px; }
   .help-popover::-webkit-scrollbar-track { background: transparent; }
   .help-popover::-webkit-scrollbar-thumb { background: rgba(113, 113, 122, 0.35); border-radius: 4px; }
   .help-wrap.open .help-popover { opacity: 1; visibility: visible; transform: translateY(0); pointer-events: auto; }
   @media (hover: hover) { .help-wrap:hover .help-popover { opacity: 1; visibility: visible; transform: translateY(0); pointer-events: auto; } }
+  @media (max-width: 768px) {
+    .help-popover {
+      position: fixed;
+      left: 12px;
+      right: 12px;
+      bottom: 48px;
+      width: auto;
+      max-height: calc(100dvh - 70px);
+    }
+  }
+
   .help-popover h4 { font-size: 13px; color: #18181b; margin-bottom: 8px; }
   .help-popover ul { list-style: none; display: flex; flex-direction: column; gap: 6px; }
 
